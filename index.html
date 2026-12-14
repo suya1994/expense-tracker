@@ -183,9 +183,9 @@
   <div id="toast" class="toast" role="status"></div>
   <div id="modal-root"></div>
 
-  <!-- CDN 依赖：Supabase 客户端 + SheetJS（Excel） -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- 依赖：本地托管（避免 CDN 在部分网络下阻塞导致页面卡住） -->
+  <script src="js/vendor/supabase.min.js?v=34"></script>
+  <script src="js/vendor/xlsx.full.min.js?v=34"></script>
 
   <script src="js/config.js?v=34"></script>
   <script src="js/format.js?v=34"></script>

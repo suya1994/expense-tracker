@@ -238,8 +238,11 @@ const Store = (() => {
     get connError() { return connError; },
 
     async init() {
-      if (!window.supabase || typeof CONFIG !== "object" ||
-          !CONFIG.supabaseUrl || !CONFIG.supabaseKey ||
+      if (!window.supabase) {
+        connError = "Supabase 客户端未加载（本地脚本 js/vendor/supabase.min.js 可能加载失败）。请刷新重试。";
+        return;
+      }
+      if (typeof CONFIG !== "object" || !CONFIG.supabaseUrl || !CONFIG.supabaseKey ||
           String(CONFIG.supabaseUrl).includes("YOUR_")) {
         connError = "未配置 Supabase，请在 js/config.js 中填写 supabaseUrl 和 supabaseKey";
         return;

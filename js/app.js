@@ -7,31 +7,47 @@ const App = {
   _toastTimer: null,
 
   async init() {
-    await Store.init();
-
-    // 连接错误：显示错误提示并停止初始化
-    if (Store.connError) {
-      document.getElementById("app-loading").innerHTML =
+    const overlay = document.getElementById("app-loading");
+    const showError = (title, detail, hint) => {
+      const target = overlay || document.getElementById("app-loading");
+      if (!target) return;
+      target.innerHTML =
         `<div class="loading-error">
           <div class="loading-error-icon">⚠</div>
-          <div class="loading-error-msg">Supabase 连接失败</div>
-          <div class="loading-error-detail">${escapeHtml(Store.connError)}</div>
-          <div class="loading-error-hint">请检查 <code>js/config.js</code> 中的 supabaseUrl 和 supabaseKey</div>
+          <div class="loading-error-msg">${escapeHtml(title)}</div>
+          <div class="loading-error-detail">${escapeHtml(detail)}</div>
+          ${hint ? `<div class="loading-error-hint">${hint}</div>` : ""}
         </div>`;
-      return;
+    };
+
+    try {
+      await Store.init();
+
+      // 连接错误：显示错误提示并停止初始化
+      if (Store.connError) {
+        showError("Supabase 连接失败", Store.connError, "请检查 <code>js/config.js</code> 中的 supabaseUrl 和 supabaseKey");
+        return;
+      }
+
+      // 加载分类缓存（加超时，避免弱网下无限卡住）
+      const withTimeout = (promise, ms, label) => Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(`${label}超时（${Math.round(ms / 1000)} 秒），请检查网络后重试`)), ms)),
+      ]);
+      await withTimeout(this.refreshMeta(), 15000, "连接云端");
+
+      // 隐藏全局 loading
+      if (overlay) overlay.remove();
+
+      // 路由
+      window.addEventListener("hashchange", () => this.route());
+      if (!location.hash) location.hash = "#/home";
+      this.route();
+    } catch (e) {
+      console.error("App.init failed:", e);
+      const msg = (e && (e.message || e.error_description || e.details)) ? (e.message || e.error_description || e.details) : String(e);
+      showError("初始化失败，云端数据未加载", msg, "请检查网络连接后刷新重试。若多次失败，请检查 Supabase 配置或网络环境。");
     }
-
-    // 隐藏全局 loading
-    const overlay = document.getElementById("app-loading");
-    if (overlay) overlay.remove();
-
-    // 加载分类缓存
-    await this.refreshMeta();
-
-    // 路由
-    window.addEventListener("hashchange", () => this.route());
-    if (!location.hash) location.hash = "#/home";
-    this.route();
   },
 
   async refreshMeta(includeInactive = true) {
